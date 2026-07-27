@@ -1,0 +1,49 @@
+# ============================================================
+# Part 5: Final Model and Workflow Assessment
+# Final Model
+# ============================================================
+
+from sklearn.pipeline import Pipeline
+from sklearn.feature_selection import SelectKBest, f_regression
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.model_selection import cross_val_score
+from sklearn.metrics import mean_absolute_error
+
+# Use the feature count selected in Part 3
+best_k = best_k_by_model["HistGradientBoosting"]
+
+final_model = Pipeline([
+    ("select", SelectKBest(score_func=f_regression, k=best_k)),
+    ("model", HistGradientBoostingRegressor(
+        random_state=42,
+        learning_rate=0.1,
+        max_iter=100,
+        max_leaf_nodes=31,
+        min_samples_leaf=50,
+        l2_regularization=0.1
+    ))
+])
+
+# Train on full training data
+final_model.fit(X_train_fe, y_train)
+
+# Cross-validation
+cv_scores = -cross_val_score(
+    final_model,
+    X_train_fe,
+    y_train,
+    scoring="neg_mean_absolute_error",
+    cv=cv,
+    n_jobs=1
+)
+
+print("Final Model Results")
+print("---------------------------")
+print(f"Mean CV MAE: {cv_scores.mean():,.2f}")
+print(f"Std CV MAE:  {cv_scores.std():,.2f}")
+
+# Test evaluation
+test_predictions = final_model.predict(X_test_fe)
+test_mae = mean_absolute_error(y_test, test_predictions)
+
+print(f"Test MAE: {test_mae:,.2f}")
